@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>监测站盲样考核系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; }
+        body { background: #f0f4f8; }
+        input:focus, button:focus, select:focus { outline: 2px solid #409eff; outline-offset: 1px; }
+
+        .login-page { width: 100vw; height: 100vh; background: linear-gradient(135deg, #1e3c5c 0%, #2a5f8a 100%); display: flex; align-items: center; justify-content: center; }
+        .login-box { width: 400px; padding: 50px 40px; background: #fff; border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.25); }
+        .login-title { text-align: center; font-size: 26px; font-weight: 700; margin-bottom: 35px; color: #1a3c5e; }
+        .form-item { margin-bottom: 24px; }
+        .form-item input { width: 100%; height: 46px; padding: 0 16px; border: 1px solid #dcdfe6; border-radius: 8px; font-size: 15px; background: #f8fafd; transition: 0.3s; }
+        .form-item input:focus { border-color: #409eff; background: #fff; box-shadow: 0 0 0 3px rgba(64,158,255,0.15); }
+        .login-btn { width: 100%; height: 46px; background: #409eff; color: #fff; border: none; border-radius: 8px; font-size: 17px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+        .login-btn:hover { background: #337ecc; }
+        .reset-link { display: block; text-align: center; margin-top: 25px; color: #e57373; font-size: 13px; cursor: pointer; text-decoration: underline; }
+
+        .main-page { display: none; width: 100vw; height: 100vh; overflow: hidden; background: #f0f4f8; }
+        .sidebar { width: 220px; height: 100%; background: #263445; float: left; color: #e0e6ed; transition: width 0.3s; overflow: hidden; position: relative; z-index: 20; box-shadow: 2px 0 12px rgba(0,0,0,0.08); }
+        .sidebar.collapsed { width: 64px; }
+        .sidebar-header { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: #1e2d3d; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .sidebar-title { font-size: 17px; font-weight: 600; color: #fff; }
+        .sidebar.collapsed .sidebar-title { display: none; }
+        .collapse-btn { cursor: pointer; font-size: 20px; color: #b0c4de; background: none; border: none; width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+        .sidebar.collapsed .sidebar-header { justify-content: center; padding: 0; }
+        .menu-item { height: 52px; line-height: 52px; padding-left: 28px; cursor: pointer; font-size: 15px; transition: all 0.2s; white-space: nowrap; border-left: 3px solid transparent; display: flex; align-items: center; gap: 10px; color: #bfcbd9; }
+        .sidebar.collapsed .menu-item { padding-left: 0; justify-content: center; }
+        .menu-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .menu-item.active { background: #409eff; color: #fff; border-left-color: #fff; font-weight: 600; }
+        .menu-short { display: none; font-size: 20px; }
+        .sidebar.collapsed .menu-short { display: inline; }
+        .sidebar.collapsed .menu-long { display: none; }
+
+        .content-area { margin-left: 220px; height: 100%; padding: 28px; background: #f4f7fc; transition: margin-left 0.3s; overflow-y: auto; }
+        .content-area.collapsed { margin-left: 64px; }
+        .content-panel { display: none; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.06); min-height: 400px; animation: fadeIn 0.2s ease; }
+        .content-panel.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .user-info { text-align: right; margin-bottom: 24px; color: #4a5568; font-size: 14px; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+        .logout-btn { background: #fff; border: 1px solid #e2e8f0; padding: 6px 16px; border-radius: 6px; color: #4a5568; cursor: pointer; font-size: 13px; transition: 0.2s; }
+        .logout-btn:hover { background: #f56565; color: #fff; border-color: #f56565; }
+
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+        .panel-title { font-size: 20px; font-weight: 700; color: #1a202c; }
+        .primary-btn { padding: 10px 20px; background: #409eff; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; transition: 0.2s; }
+        .primary-btn:hover { background: #337ecc; }
+        .danger-btn { padding: 10px 20px; background: #f56565; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; margin-left: 8px; transition: 0.2s; }
+        .danger-btn:hover { background: #e53e3e; }
+        .table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid #edf2f7; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 800px; }
+        th { background: #f1f5f9; font-weight: 600; color: #334155; padding: 14px 12px; text-align: left; border-bottom: 2px solid #e2e8f0; }
+        td { padding: 13px 12px; border-bottom: 1px solid #edf2f7; color: #1e293b; }
+        tbody tr:hover { background: #f8fafc; }
+        .status-tag { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; cursor: pointer; user-select: none; transition: 0.2s; }
+        .status-tag:hover { opacity: 0.8; }
+        .status-success { background: #e6ffed; color: #1a7d36; }
+        .status-warning { background: #fff8e6; color: #b85e00; }
+        .status-info { background: #e6f0ff; color: #1a5eb8; }
+        .opt-btn { background: transparent; border: 1px solid #e2e8f0; padding: 5px 14px; border-radius: 6px; margin-right: 8px; cursor: pointer; font-size: 13px; color: #334155; transition: 0.2s; }
+        .opt-btn:hover { background: #409eff; color: #fff; border-color: #409eff; }
+        .opt-btn.danger:hover { background: #f56565; border-color: #f56565; }
+        .expand-btn { cursor: pointer; color: #409eff; font-weight: bold; margin-right: 6px; font-size: 16px; width: 24px; display: inline-block; text-align: center; }
+        .expand-content { background: #fafbfc; padding: 14px 24px; font-size: 13px; border-left: 3px solid #409eff; margin-bottom: 4px; color: #4a5568; }
+
+        .modal-mask { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); backdrop-filter: blur(2px); z-index: 9999; align-items: center; justify-content: center; }
+        .modal-mask.show { display: flex; }
+        .modal-box { background: #fff; border-radius: 16px; width: 100%; max-width: 480px; padding: 30px; box-shadow: 0 25px 50px rgba(0,0,0,0.15); }
+        .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 24px; color: #1a202c; }
+        .modal-form-item { margin-bottom: 18px; }
+        .modal-form-item label { display: block; margin-bottom: 8px; font-size: 14px; color: #4a5568; font-weight: 500; }
+        .modal-form-item input, .modal-form-item select { width: 100%; height: 42px; padding: 0 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; background: #f8fafc; transition: 0.2s; }
+        .modal-footer { text-align: right; margin-top: 28px; display: flex; justify-content: flex-end; gap: 12px; }
+        .modal-btn { padding: 9px 24px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; transition: 0.2s; }
+        .modal-btn.cancel { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; }
+        .modal-btn.confirm { background: #409eff; color: #fff; }
+
+        .bottom-actions { margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap; }
+    </style>
+</head>
+<body>
+    <div class="login-page" id="loginPage">
+        <div class="login-box">
+            <div class="login-title">🧪 盲样考核系统</div>
+            <div class="form-item"><input type="text" id="username" placeholder="账号 (jcz+手机号)" autocomplete="off"></div>
+            <div class="form-item"><input type="password" id="password" placeholder="密码" autocomplete="off"></div>
+            <button class="login-btn" onclick="handleLogin()">登 录</button>
+            <a class="reset-link" onclick="resetAllData()">无法登录？重置本地数据</a>
+        </div>
+    </div>
+
+    <div class="main-page" id="mainPage">
+        <div class="sidebar collapsed" id="sidebar">
+            <div class="sidebar-header"><span class="sidebar-title">管理系统</span><button class="collapse-btn" onclick="toggleSidebar()">☰</button></div>
+            <div id="adminMenu" style="display:none;">
+                <div class="menu-item active" data-menu="blind" onclick="switchMenu('blind')"><span class="menu-short">🧫</span><span class="menu-long">🧫 盲样管理</span></div>
+                <div class="menu-item" data-menu="member" onclick="switchMenu('member')"><span class="menu-short">👥</span><span class="menu-long">👥 成员管理</span></div>
+            </div>
+            <div id="memberMenu" style="display:none;">
+                <div class="menu-item active" data-menu="myexam" onclick="switchMenu('myexam')"><span class="menu-short">📝</span><span class="menu-long">📝 我的考核</span></div>
+                <div class="menu-item" data-menu="profile" onclick="switchMenu('profile')"><span class="menu-short">👤</span><span class="menu-long">👤 个人中心</span></div>
+            </div>
+        </div>
+        <div class="content-area collapsed" id="contentArea">
+            <div class="user-info"><span>👤 <span id="currentUser"></span></span><button class="logout-btn" onclick="handleLogout()">退出登录</button></div>
+
+            <!-- 盲样管理 -->
+            <div class="content-panel" id="panelBlind">
+                <div class="panel-header"><div class="panel-title">盲样管理</div><div><button class="primary-btn" onclick="openAddModal('blind')">+ 新增盲样</button><button class="danger-btn" onclick="resetBlindExam()">🔄 重置全部考核</button></div></div>
+                <div class="table-wrap"><table><thead><tr><th>盲样编号</th><th>关联测试</th><th>标准值</th><th>允许偏差</th><th>分发状态</th><th>检测状态</th><th>负责人</th><th>操作</th></tr></thead><tbody id="blindTableBody"></tbody></table></div>
+                <div class="bottom-actions">
+                    <button class="primary-btn" onclick="batchDistribute()">📤 一键分发</button>
+                    <button class="primary-btn" onclick="batchStart()">▶️ 一键开始</button>
+                    <button class="primary-btn" onclick="batchFinish()">✅ 一键结束</button>
+                </div>
+            </div>
+
+            <!-- 成员管理 -->
+            <div class="content-panel" id="panelMember">
+                <div class="panel-header"><div class="panel-title">成员管理 <span style="font-size:14px;color:#718096;">(点击 ▶ 展开详情)</span></div><button class="primary-btn" onclick="openAddModal('member')">+ 新增成员</button></div>
+                <div class="table-wrap"><table><thead><tr><th></th><th>账号</th><th>姓名</th><th>角色</th><th>状态</th><th>操作</th></tr></thead><tbody id="memberTableBody"></tbody></table></div>
+            </div>
+
+            <!-- 成员考核 -->
+            <div class="content-panel" id="panelMyexam">
+                <div class="panel-header"><div class="panel-title">我的考核任务</div></div>
+                <div class="table-wrap"><table><thead><tr><th>盲样编号</th><th>关联测试</th><th>第一次测定值</th><th>第一次结果</th><th>第二次测定值</th><th>第二次结果</th><th>状态</th><th>操作</th></tr></thead><tbody id="myExamTableBody"></tbody></table></div>
+            </div>
+
+            <!-- 个人中心 -->
+            <div class="content-panel" id="panelProfile">
+                <div class="panel-header"><div class="panel-title">个人中心</div></div>
+                <div style="display: flex; gap: 30px; flex-wrap: wrap;">
+                    <div style="flex:1; min-width:250px;">
+                        <h3 style="margin-bottom:15px;">编辑个人信息</h3>
+                        <div class="modal-form-item"><label>账号</label><input type="text" id="profileUsername" disabled></div>
+                        <div class="modal-form-item"><label>姓名</label><input type="text" id="profileName"></div>
+                        <div class="modal-form-item"><label>新密码</label><input type="password" id="profilePassword" placeholder="留空则不修改"></div>
+                        <button class="primary-btn" onclick="saveProfile()">保存修改</button>
+                    </div>
+                    <div style="flex:2; min-width:400px;">
+                        <h3 style="margin-bottom:15px;">盲样检测历史</h3>
+                        <div class="table-wrap"><table><thead><tr><th>盲样编号</th><th>关联测试</th><th>第一次值</th><th>结果</th><th>第二次值</th><th>结果</th><th>状态</th></tr></thead><tbody id="profileHistoryBody"></tbody></table></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增弹窗 -->
+    <div class="modal-mask" id="addModal" onclick="if(event.target===this) closeAddModal()">
+        <div class="modal-box"><div class="modal-title" id="modalTitle">新增</div><div id="modalFormContent"></div><div class="modal-footer"><button class="modal-btn cancel" onclick="closeAddModal()">取消</button><button class="modal-btn confirm" onclick="confirmAdd()">确认</button></div></div>
+    </div>
+    <!-- 考核录入弹窗 -->
+    <div class="modal-mask" id="examModal" onclick="if(event.target===this) closeExamModal()">
+        <div class="modal-box"><div class="modal-title">录入检测结果</div><div id="examFormContent"></div><div class="modal-footer"><button class="modal-btn cancel" onclick="closeExamModal()">取消</button><button class="modal-btn confirm" onclick="submitExamResult()">确认</button></div></div>
+    </div>
+    <!-- 查看盲样数据弹窗 -->
+    <div class="modal-mask" id="viewBlindModal" onclick="if(event.target===this) closeViewBlindModal()">
+        <div class="modal-box"><div class="modal-title">盲样考核详情</div><div id="viewBlindContent"></div><div class="modal-footer"><button class="modal-btn cancel" onclick="closeViewBlindModal()">关闭</button></div></div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'blind_lab_final';
+        const LOGIN_KEY = 'blind_current_user_final';
+        let currentModalType = '';
+        let currentUserRole = '';
+        let currentExamBlindId = null;
+        let currentExamAttempt = 0;
+
+        function getDateStr() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
+
+        function initAllData() {
+            let raw = localStorage.getItem(STORAGE_KEY);
+            let data = null;
+            if (raw) { try { data = JSON.parse(raw); } catch (e) { data = null; } }
+            if (!data || !data.accounts || !data.blindList) {
+                const accounts = [
+                    { username: 'jcz13800138000', password: '123456', name: '管理员', role: 'admin', status: '启用', createTime: getDateStr() }
+                ];
+                for (let i = 1; i <= 20; i++) {
+                    const num = String(i).padStart(3, '0');
+                    accounts.push({ username: `jcz${num}`, password: '123456', name: `成员${num}`, role: 'member', status: '启用', createTime: getDateStr() });
+                }
+                const blindList = [
+                    { id: 'MY2024001', test: '水质检测', standardValue: 1.0, tolerance: 0.1, distribute: '已分发', detect: '检测中', owner: 'jcz001', attempts: [] },
+                    { id: 'MY2024002', test: '土壤检测', standardValue: 0.5, tolerance: 0.05, distribute: '已分发', detect: '已完成', owner: 'jcz002', attempts: [{value: 0.48, pass: true}] },
+                    { id: 'MY2024003', test: '水质检测', standardValue: 2.0, tolerance: 0.2, distribute: '待分发', detect: '未开始', owner: '-', attempts: [] }
+                ];
+                data = { accounts, blindList };
+            } else {
+                if (!data.blindList) data.blindList = [];
+                data.blindList.forEach(b => { if (b.standardValue === undefined) b.standardValue = 1.0; if (b.tolerance === undefined) b.tolerance = 0.1; });
+                data.accounts.forEach(a => { if (!a.name) a.name = a.username; });
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            return data;
+        }
+
+        function getData() { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || initAllData(); }
+        function saveData(data) { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+        // ==================== 登录 ====================
+        window.handleLogin = function() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+            if (!username || !password) return alert('请输入账号和密码');
+            const data = getData();
+            const user = data.accounts.find(u => u.username === username && u.password === password);
+            if (!user) return alert('账号或密码错误');
+            localStorage.setItem(LOGIN_KEY, JSON.stringify({ username: user.username, role: user.role }));
+            showMainPage(user);
+        };
+
+        function showMainPage(user) {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('mainPage').style.display = 'block';
+            document.getElementById('currentUser').textContent = user.name || user.username;
+            currentUserRole = user.role;
+            const adminMenu = document.getElementById('adminMenu');
+            const memberMenu = document.getElementById('memberMenu');
+            document.querySelectorAll('.content-panel').forEach(p => p.classList.remove('active'));
+            if (user.role === 'admin') {
+                adminMenu.style.display = 'block'; memberMenu.style.display = 'none';
+                switchMenu('blind');
+            } else {
+                adminMenu.style.display = 'none'; memberMenu.style.display = 'block';
+                switchMenu('myexam');
+            }
+        }
+
+        window.toggleSidebar = function() {
+            document.getElementById('sidebar').classList.toggle('collapsed');
+            document.getElementById('contentArea').classList.toggle('collapsed');
+        };
+
+        window.switchMenu = function(menu) {
+            document.querySelectorAll('.menu-item').forEach(item => item.classList.remove('active'));
+            const activeItem = document.querySelector(`[data-menu="${menu}"]`);
+            if (activeItem) activeItem.classList.add('active');
+            document.querySelectorAll('.content-panel').forEach(p => p.classList.remove('active'));
+            const panelId = { blind:'panelBlind', member:'panelMember', myexam:'panelMyexam', profile:'panelProfile' }[menu];
+            if (panelId) { const panel = document.getElementById(panelId); if (panel) panel.classList.add('active'); }
+            try {
+                switch (menu) {
+                    case 'blind': renderBlindTable(); break;
+                    case 'member': renderMemberTable(); break;
+                    case 'myexam': { const user = JSON.parse(localStorage.getItem(LOGIN_KEY)); renderMyExamTable(user.username); break; }
+                    case 'profile': renderProfile(); break;
+                }
+            } catch (e) { console.error(e); alert('渲染错误'); }
+        };
+
+        // ==================== 盲样管理 ====================
+        function renderBlindTable() {
+            const data = getData();
+            document.getElementById('blindTableBody').innerHTML = data.blindList.map(item => {
+                const distClass = item.distribute === '已分发' ? 'status-success' : 'status-warning';
+                const detClass = item.detect === '已完成' ? 'status-success' : item.detect === '检测中' ? 'status-info' : 'status-warning';
+                return `<tr>
+                    <td>${item.id}</td><td>${item.test}</td><td>${item.standardValue}</td><td>±${item.tolerance}</td>
+                    <td><span class="status-tag ${distClass}" onclick="toggleDistribute('${item.id}')">${item.distribute}</span></td>
+                    <td><span class="status-tag ${detClass}" onclick="toggleDetect('${item.id}')">${item.detect}</span></td>
+                    <td>${item.owner}</td>
+                    <td>
+                        <button class="opt-btn" onclick="viewBlindData('${item.id}')">查看数据</button>
+                        <button class="opt-btn danger" onclick="deleteBlind('${item.id}')">删除</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        window.toggleDistribute = function(blindId) {
+            const data = getData(); const blind = data.blindList.find(b => b.id === blindId);
+            if (!blind) return;
+            blind.distribute = blind.distribute === '待分发' ? '已分发' : '待分发';
+            saveData(data); renderBlindTable();
+        };
+
+        window.toggleDetect = function(blindId) {
+            const data = getData(); const blind = data.blindList.find(b => b.id === blindId);
+            if (!blind) return;
+            const states = ['未开始', '检测中', '已完成'];
+            const idx = states.indexOf(blind.detect);
+            blind.detect = states[(idx + 1) % states.length];
+            saveData(data); renderBlindTable();
+        };
+
+        window.viewBlindData = function(blindId) {
+            const data = getData(); const blind = data.blindList.find(b => b.id === blindId);
+            if (!blind) return;
+            const content = document.getElementById('viewBlindContent');
+            const a = blind.attempts || [];
+            let html = `<p><strong>编号：</strong>${blind.id}</p><p><strong>测试：</strong>${blind.test}</p><p><strong>标准值：</strong>${blind.standardValue} ± ${blind.tolerance}</p><p><strong>负责人：</strong>${blind.owner}</p><p><strong>当前状态：</strong>${blind.detect}</p>`;
+            if (a.length > 0) {
+                html += `<p>第一次测定值：${a[0].value} (${a[0].pass ? '合格' : '不合格'})</p>`;
+                if (a.length > 1) html += `<p>第二次测定值：${a[1].value} (${a[1].pass ? '合格' : '不合格'})</p>`;
+            } else { html += `<p>暂无检测记录</p>`; }
+            content.innerHTML = html;
+            document.getElementById('viewBlindModal').classList.add('show');
+        };
+        window.closeViewBlindModal = function() { document.getElementById('viewBlindModal').classList.remove('show'); };
+
+        window.deleteBlind = function(blindId) {
+            if (!confirm('确定删除该盲样及所有考核记录吗？')) return;
+            const data = getData();
+            data.blindList = data.blindList.filter(b => b.id !== blindId);
+            saveData(data);
+            renderBlindTable();
+            alert('盲样已删除');
+        };
+
+        window.resetBlindExam = function() {
+            if (!confirm('重置所有盲样考核状态？')) return;
+            const data = getData();
+            data.blindList.forEach(b => { b.attempts = []; b.detect = '未开始'; b.distribute = '待分发'; b.owner = '-'; });
+            saveData(data); renderBlindTable();
+        };
+
+        window.batchDistribute = function() {
+            if (!confirm('将所有“待分发”盲样设为“已分发”吗？')) return;
+            const data = getData(); data.blindList.forEach(b => { if (b.distribute === '待分发') b.distribute = '已分发'; });
+            saveData(data); renderBlindTable();
+        };
+        window.batchStart = function() {
+            if (!confirm('将所有“未开始”盲样设为“检测中”吗？')) return;
+            const data = getData(); data.blindList.forEach(b => { if (b.detect === '未开始') b.detect = '检测中'; });
+            saveData(data); renderBlindTable();
+        };
+        window.batchFinish = function() {
+            if (!confirm('将所有“检测中”盲样设为“已完成”吗？')) return;
+            const data = getData(); data.blindList.forEach(b => { if (b.detect === '检测中') b.detect = '已完成'; });
+            saveData(data); renderBlindTable();
+        };
+
+        // ==================== 成员管理 ====================
+        let expandedMembers = new Set();
+        function renderMemberTable() {
+            const data = getData();
+            const tbody = document.getElementById('memberTableBody');
+            tbody.innerHTML = '';
+            data.accounts.slice(0, 30).forEach(user => {
+                const isExpanded = expandedMembers.has(user.username);
+                const roleText = user.role === 'admin' ? '管理员' : '普通成员';
+                const statusClass = user.status === '启用' ? 'status-success' : 'status-warning';
+                const toggleText = user.status === '启用' ? '禁用' : '启用';
+                const row = document.createElement('tr');
+                row.innerHTML = `<td><span class="expand-btn" data-username="${user.username}">${isExpanded ? '▼' : '▶'}</span></td>
+                <td>${user.username}</td><td>${user.name || ''}</td><td>${roleText}</td><td><span class="status-tag ${statusClass}">${user.status}</span></td>
+                <td>
+                    <button class="opt-btn" onclick="editMemberName('${user.username}')">改姓名</button>
+                    <button class="opt-btn" onclick="editMemberRole('${user.username}')">改角色</button>
+                    <button class="opt-btn" onclick="resetMemberPwd('${user.username}')">重置密码</button>
+                    <button class="opt-btn danger" onclick="toggleMemberStatus('${user.username}')">${toggleText}</button>
+                </td>`;
+                tbody.appendChild(row);
+                if (isExpanded) {
+                    const assigned = data.blindList.filter(b => b.owner === user.username);
+                    const info = assigned.length ? assigned.map(b => `${b.id}(${b.test}) 状态:${b.detect}`).join('<br>') : '无';
+                    const expRow = document.createElement('tr');
+                    expRow.className = 'expand-content';
+                    expRow.innerHTML = `<td colspan="6"><strong>创建时间：</strong>${user.createTime}<br><strong>分配盲样：</strong><br>${info}</td>`;
+                    tbody.appendChild(expRow);
+                }
+            });
+            document.querySelectorAll('.expand-btn').forEach(btn => {
+                btn.onclick = function() {
+                    const uname = this.dataset.username;
+                    expandedMembers.has(uname) ? expandedMembers.delete(uname) : expandedMembers.add(uname);
+                    renderMemberTable();
+                };
+            });
+        }
+        window.editMemberName = function(username) {
+            const data = getData(); const user = data.accounts.find(u => u.username === username); if (!user) return;
+            const newName = prompt('输入新姓名', user.name || username); if (newName === null) return;
+            user.name = newName; saveData(data); renderMemberTable();
+        };
+        window.editMemberRole = function(username) {
+            const data = getData(); const user = data.accounts.find(u => u.username === username); if (!user) return;
+            const newRole = prompt('输入角色 (admin/member)', user.role);
+            if (!newRole || !['admin', 'member'].includes(newRole)) return alert('无效');
+            user.role = newRole; saveData(data); renderMemberTable();
+        };
+        window.resetMemberPwd = function(username) {
+            if (!confirm(`重置 ${username} 的密码为 123456？`)) return;
+            const data = getData(); const user = data.accounts.find(u => u.username === username);
+            if (user) { user.password = '123456'; saveData(data); alert('密码已重置'); }
+        };
+        window.toggleMemberStatus = function(username) {
+            const data = getData(); const user = data.accounts.find(u => u.username === username);
+            if (!user) return; user.status = user.status === '启用' ? '禁用' : '启用'; saveData(data); renderMemberTable();
+        };
+
+        // ==================== 成员考核 ====================
+        function renderMyExamTable(username) {
+            const data = getData();
+            const myBlinds = data.blindList.filter(b => b.owner === username);
+            const tbody = document.getElementById('myExamTableBody');
+            if (myBlinds.length === 0) { tbody.innerHTML = '<tr><td colspan="8">暂无考核任务</td></tr>'; return; }
+            tbody.innerHTML = myBlinds.map(b => {
+                const a = b.attempts || [];
+                let fv = '', fr = '', sv = '', sr = '', statusText = '';
+                if (a.length >= 1) { fv = a[0].value; fr = a[0].pass ? '合格' : '不合格'; }
+                if (a.length >= 2) { sv = a[1].value; sr = a[1].pass ? '合格' : '不合格'; }
+                if (a.length === 0) statusText = '待检测';
+                else if (a.length === 1 && !a[0].pass) statusText = '第一次不合格';
+                else if (a.some(x => x.pass)) statusText = '通过';
+                else statusText = '不通过';
+                const cls = statusText.includes('通过') ? 'status-success' : statusText.includes('不通过') ? 'status-warning' : 'status-info';
+                let ops = '';
+                if (a.length === 0) ops = `<button class="opt-btn" onclick="openExamModal('${b.id}',1)">录入第一次</button>`;
+                else if (a.length === 1 && !a[0].pass) ops = `<button class="opt-btn" onclick="openExamModal('${b.id}',2)">录入第二次</button>`;
+                else ops = '已完成';
+                return `<tr><td>${b.id}</td><td>${b.test}</td><td>${fv}</td><td>${fr}</td><td>${sv}</td><td>${sr}</td><td><span class="status-tag ${cls}">${statusText}</span></td><td>${ops}</td></tr>`;
+            }).join('');
+        }
+
+        window.openExamModal = function(blindId, attempt) {
+            currentExamBlindId = blindId; currentExamAttempt = attempt;
+            const data = getData(); const blind = data.blindList.find(b => b.id === blindId);
+            if (!blind) return;
+            document.getElementById('examFormContent').innerHTML = `
+                <p>盲样：<strong>${blind.id}</strong> (${blind.test})</p>
+                <p>第 ${attempt} 次测定</p>
+                <div class="modal-form-item"><label>实测值</label><input type="number" id="examValue" step="any"></div>`;
+            document.getElementById('examModal').classList.add('show');
+        };
+        window.closeExamModal = function() { document.getElementById('examModal').classList.remove('show'); };
+        window.submitExamResult = function() {
+            const value = parseFloat(document.getElementById('examValue').value);
+            if (isNaN(value)) return alert('请输入数字');
+            const data = getData(); const blind = data.blindList.find(b => b.id === currentExamBlindId);
+            if (!blind) return;
+            if (!blind.attempts) blind.attempts = [];
+            if (currentExamAttempt === 1 && blind.attempts.length >= 1) return alert('已录入');
+            if (currentExamAttempt === 2 && blind.attempts.length !== 1) return alert('请先完成第一次');
+            const pass = Math.abs(value - blind.standardValue) <= blind.tolerance;
+            if (currentExamAttempt === 1) blind.attempts = [{ value, pass }];
+            else blind.attempts.push({ value, pass });
+            blind.detect = pass ? '已完成' : (blind.attempts.length === 2 ? '检测中（不合格）' : '检测中');
+            saveData(data); closeExamModal();
+            const user = JSON.parse(localStorage.getItem(LOGIN_KEY)); renderMyExamTable(user.username);
+            alert(pass ? '合格' : '不合格');
+        };
+
+        // ==================== 个人中心 ====================
+        function renderProfile() {
+            const user = JSON.parse(localStorage.getItem(LOGIN_KEY));
+            if (!user) return;
+            const data = getData();
+            const account = data.accounts.find(a => a.username === user.username);
+            if (!account) return;
+            document.getElementById('profileUsername').value = account.username;
+            document.getElementById('profileName').value = account.name || '';
+            document.getElementById('profilePassword').value = '';
+            const history = data.blindList.filter(b => b.owner === user.username);
+            const tbody = document.getElementById('profileHistoryBody');
+            if (history.length === 0) { tbody.innerHTML = '<tr><td colspan="7">暂无检测历史</td></tr>'; }
+            else {
+                tbody.innerHTML = history.map(b => {
+                    const a = b.attempts || [];
+                    let fv = '', fr = '', sv = '', sr = '', statusText = '';
+                    if (a.length >= 1) { fv = a[0].value; fr = a[0].pass ? '合格' : '不合格'; }
+                    if (a.length >= 2) { sv = a[1].value; sr = a[1].pass ? '合格' : '不合格'; }
+                    if (a.length === 0) statusText = '未检测';
+                    else if (a.some(x => x.pass)) statusText = '通过';
+                    else if (a.length === 2) statusText = '不通过';
+                    else statusText = '检测中';
+                    const cls = statusText.includes('通过') ? 'status-success' : statusText.includes('不通过') ? 'status-warning' : 'status-info';
+                    return `<tr><td>${b.id}</td><td>${b.test}</td><td>${fv}</td><td>${fr}</td><td>${sv}</td><td>${sr}</td><td><span class="status-tag ${cls}">${statusText}</span></td></tr>`;
+                }).join('');
+            }
+        }
+        window.saveProfile = function() {
+            const user = JSON.parse(localStorage.getItem(LOGIN_KEY));
+            const data = getData();
+            const account = data.accounts.find(a => a.username === user.username);
+            if (!account) return;
+            const newName = document.getElementById('profileName').value.trim();
+            const newPwd = document.getElementById('profilePassword').value;
+            if (newName) account.name = newName;
+            if (newPwd) account.password = newPwd;
+            saveData(data);
+            document.getElementById('currentUser').textContent = account.name || account.username;
+            alert('个人信息已更新');
+        };
+
+        // ==================== 新增弹窗 ====================
+        window.openAddModal = function(type) {
+            currentModalType = type;
+            const data = getData();
+            const title = document.getElementById('modalTitle');
+            const form = document.getElementById('modalFormContent');
+            if (type === 'blind') {
+                const memberOpts = data.accounts.map(a => `<option value="${a.username}">${a.name || a.username} (${a.username})</option>`).join('');
+                title.textContent = '新增盲样';
+                form.innerHTML = `<div class="modal-form-item"><label>编号</label><input id="fid"></div>
+                <div class="modal-form-item"><label>关联测试</label><input id="ftest" placeholder="输入测试名称"></div>
+                <div class="modal-form-item"><label>标准值</label><input type="number" id="fstd" step="any" value="1.0"></div>
+                <div class="modal-form-item"><label>允许偏差</label><input type="number" id="ftol" step="any" value="0.1"></div>
+                <div class="modal-form-item"><label>分发</label><select id="fdist"><option>待分发</option><option>已分发</option></select></div>
+                <div class="modal-form-item"><label>检测</label><select id="fdet"><option>未开始</option><option>检测中</option><option>已完成</option></select></div>
+                <div class="modal-form-item"><label>负责人</label><select id="fowner"><option value="-">未分配</option>${memberOpts}</select></div>`;
+            } else if (type === 'member') {
+                title.textContent = '新增成员';
+                form.innerHTML = `<div class="modal-form-item"><label>账号</label><input id="fuser"></div><div class="modal-form-item"><label>姓名</label><input id="fname2"></div><div class="modal-form-item"><label>密码</label><input id="fpwd" value="123456"></div><div class="modal-form-item"><label>角色</label><select id="frole"><option value="member">普通成员</option><option value="admin">管理员</option></select></div>`;
+            }
+            document.getElementById('addModal').classList.add('show');
+        };
+        window.closeAddModal = function() { document.getElementById('addModal').classList.remove('show'); };
+        window.confirmAdd = function() {
+            const data = getData();
+            if (currentModalType === 'blind') {
+                const id = document.getElementById('fid').value.trim();
+                const test = document.getElementById('ftest').value.trim();
+                const std = parseFloat(document.getElementById('fstd').value);
+                const tol = parseFloat(document.getElementById('ftol').value);
+                const dist = document.getElementById('fdist').value;
+                const det = document.getElementById('fdet').value;
+                const owner = document.getElementById('fowner').value;
+                if (!id || !test) return alert('编号和测试名称必填');
+                data.blindList.push({ id, test, standardValue: std, tolerance: tol, distribute: dist, detect: det, owner, attempts: [] });
+                saveData(data); closeAddModal(); renderBlindTable(); alert('添加成功');
+            } else if (currentModalType === 'member') {
+                const username = document.getElementById('fuser').value.trim();
+                const name = document.getElementById('fname2').value.trim();
+                const pwd = document.getElementById('fpwd').value.trim();
+                const role = document.getElementById('frole').value;
+                if (!username) return alert('账号必填');
+                if (data.accounts.find(a => a.username === username)) return alert('账号已存在');
+                data.accounts.push({ username, password: pwd, name: name || username, role, status: '启用', createTime: getDateStr() });
+                saveData(data); closeAddModal(); renderMemberTable(); alert('添加成功');
+            }
+        };
+
+        window.handleLogout = function() { localStorage.removeItem(LOGIN_KEY); location.reload(); };
+        window.resetAllData = function() { if (confirm('重置所有数据？')) { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LOGIN_KEY); location.reload(); } };
+
+        // 键盘支持
+        document.getElementById('password').addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
+        document.getElementById('username').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('password').focus(); });
+
+        window.onload = () => {
+            initAllData();
+            const loginUser = localStorage.getItem(LOGIN_KEY);
+            if (loginUser) {
+                try { const user = JSON.parse(loginUser); showMainPage(user); } catch (e) { localStorage.removeItem(LOGIN_KEY); }
+            }
+        };
+    </script>
+</body>
+</html>
